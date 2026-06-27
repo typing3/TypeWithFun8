@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TypeWithFun // Neo-Brutalist Elite v2</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Syne:wght@800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- THEME DEFINITIONS --- */
+        :root {
+            /* Default: Cosmic Indigo */
+            --bg: #1a0033;
+            --surface: #2d005a;
+            --text: #ffffff;
+            --accent: #ffff00;
+            --border: #000000;
+            --char-dim: rgba(255, 255, 255, 0.3);
+            --char-wrong: #ff0055;
+            --char-right: #00ff99;
+            --shadow: #000000;
+            --base-size: 32px;
+            --font-main: 'Space Grotesk', sans-serif;
+            --font-heading: 'Syne', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        /* --- GLOBAL STYLES --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            transition: background 0.3s ease, color 0.3s ease, transform 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- NEO-BRUTALIST COMPONENTS --- */
+        .brutal-card {
+            background: var(--surface);
+            border: 4px solid var(--border);
+            box-shadow: 8px 8px 0px var(--shadow);
+            padding: 2rem;
+            position: relative;
+        }
+
+        .brutal-btn {
+            background: var(--accent);
+            color: #000;
+            border: 3px solid var(--border);
+            box-shadow: 4px 4px 0px var(--shadow);
+            padding: 8px 16px;
+            font-family: var(--font-heading);
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            text-decoration: none;
+        }
+
+        .brutal-btn:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0px var(--shadow);
+            filter: drop-shadow(0 0 10px var(--accent));
+        }
+
+        .brutal-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px var(--shadow);
+        }
+
+        .brutal-btn.small {
+            padding: 5px 10px;
+            font-size: 0.75rem;
+        }
+
+        /* --- NAVIGATION --- */
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: var(--surface);
+            border-bottom: 4px solid var(--border);
+            padding: 0.8rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-family: var(--font-heading);
+            font-size: 1.8rem;
+            color: var(--accent);
+            text-decoration: none;
+            text-transform: uppercase;
+            -webkit-text-stroke: 1px var(--border);
+        }
+
+        .nav-links { display: flex; gap: 15px; }
+        .nav-links a {
+            color: var(--text);
+            text-decoration: none;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 5px 10px;
+            font-size: 0.9rem;
+        }
+        .nav-links a.active {
+            background: var(--accent);
+            color: #000;
+            border: 2px solid var(--border);
+        }
+
+        /* --- VIEW LOGIC --- */
+        .view {
+            display: none;
+            max-width: 1100px;
+            margin: 3rem auto;
+            padding: 0 20px;
+            animation: slideUp 0.4s ease-out;
+        }
+        .view.active { display: block; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- ARENA LAYOUT --- */
+        .arena-dashboard {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .arena-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .arena-controls-cluster {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .stat-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .stat-pill {
+            background: #000;
+            color: var(--accent);
+            padding: 8px 15px;
+            border: 2px solid var(--accent);
+            font-family: var(--font-mono);
+            font-weight: 800;
+            font-size: 1rem;
+        }
+
+        #arena-box {
+            height: 350px;
+            width: 100%;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.2);
+            font-family: var(--font-mono);
+            font-size: var(--base-size);
+            line-height: 1.5;
+            padding: 30px;
+            border: 4px solid var(--border);
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent) transparent;
+        }
+
+        #arena-box::-webkit-scrollbar { width: 10px; }
+        #arena-box::-webkit-scrollbar-thumb { background: var(--accent); border: 2px solid #000; }
+
+        /* --- TYPING CHARACTERS --- */
+        .char { color: var(--char-dim); position: relative; }
+        .char.correct { color: var(--char-right); }
+        .char.incorrect { color: var(--text); background: var(--char-wrong); }
+        .char.current {
+            background: var(--accent);
+            color: #000;
+            box-shadow: 0 0 15px var(--accent);
+        }
+
+        .shake { animation: shake 0.15s linear 2; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        /* --- RESULTS --- */
+        .results-center {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        .big-wpm {
+            font-size: 9rem;
+            font-family: var(--font-heading);
+            color: var(--accent);
+            line-height: 0.8;
+            -webkit-text-stroke: 3px var(--border);
+            margin: 20px 0;
+        }
+
+        /* --- SETTINGS --- */
+        .settings-grid {
+            display: grid;
+            gap: 20px;
+        }
+        .settings-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: rgba(0,0,0,0.1);
+            border: 2px solid var(--border);
+        }
+        select {
+            padding: 8px;
+            font-family: var(--font-main);
+            font-weight: 700;
+            border: 3px solid var(--border);
+            background: var(--accent);
+            cursor: pointer;
+        }
+
+        #hidden-input { position: absolute; opacity: 0; pointer-events: none; }
+        #confetti-canvas { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 2000; }
+    </style>
+</head>
+<body>
+
+    <canvas id="confetti-canvas"></canvas>
+    <input type="text" id="hidden-input">
+
+    <nav>
+        <a href="#" class="logo" onclick="showView('home')">TypeWithFun</a>
+        <div class="nav-links">
+            <a href="#" id="nav-home" onclick="showView('home')">Home</a>
+            <a href="#" id="nav-arena" onclick="showView('arena')">Arena</a>
+            <a href="#" id="nav-results" onclick="showView('results')">Results</a>
+            <a href="#" id="nav-settings" onclick="showView('settings')">Settings</a>
+        </div>
+    </nav>
+
+    <!-- HOME VIEW -->
+    <section id="view-home" class="view active">
+        <div class="brutal-card" style="margin-bottom: 2rem; text-align: center;">
+            <h1 style="font-family: var(--font-heading); font-size: 4rem; line-height: 1; margin-bottom: 1rem;">UNLEASH THE SPEED.</h1>
+            <p style="font-size: 1.4rem;">The world's most aggressive typing trainer.</p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; margin-bottom: 2rem;">
+            <div class="brutal-card">
+                <h3 style="margin-bottom: 1rem;">🕹️ GAME MODE</h3>
+                <select id="mode-select" style="width: 100%;">
+                    <option value="survival" selected>Survival (3 Lives)</option>
+                    <option value="quick">Quick Test (60s)</option>
+                    <option value="zen">Zen Practice</option>
+                </select>
+            </div>
+            <div class="brutal-card">
+                <h3 style="margin-bottom: 1rem;">📚 CONTENT</h3>
+                <select id="content-select" style="width: 100%;">
+                    <option value="paragraphs">Paragraphs</option>
+                    <option value="quotes">Famous Quotes</option>
+                    <option value="words">Random Words</option>
+                    <option value="books">Book Excerpts</option>
+                </select>
+            </div>
+            <div class="brutal-card">
+                <h3 style="margin-bottom: 1rem;">🔥 DIFFICULTY</h3>
+                <select id="diff-select" style="width: 100%;">
+                    <option value="easy">Easy (Lowercase)</option>
+                    <option value="medium" selected>Medium (Standard)</option>
+                    <option value="hard">Hard (Complex)</option>
+                </select>
+            </div>
+        </div>
+        <button class="brutal-btn" style="width: 100%; font-size: 2.5rem; padding: 20px;" onclick="startSession()">ENGAGE ARENA 🚀</button>
+    </section>
+
+    <!-- ARENA VIEW -->
+    <section id="view-arena" class="view">
+        <div class="arena-dashboard">
+            <div class="arena-top-bar">
+                <div class="arena-controls-cluster">
+                    <button class="brutal-btn" onclick="restartCurrentText()">RESTART 🔄</button>
+                    <button class="brutal-btn" onclick="cycleFontSize()">FONT: <span id="arena-font-label">32px</span></button>
+                    <button class="brutal-btn" id="arena-corr-btn" onclick="toggleCorrection()">CORR: ON</button>
+                    <button class="brutal-btn" style="background: #ff0055; color: #fff;" onclick="showView('home')">ABORT 🛑</button>
+                </div>
+                <div class="stat-group">
+                    <div class="stat-pill">WPM: <span id="stat-wpm">0</span></div>
+                    <div class="stat-pill">ACC: <span id="stat-acc">100</span>%</div>
+                    <div id="lives-display" class="stat-pill" style="border-color: #ff0055; color: #ff0055;">❤️❤️❤️</div>
+                </div>
+            </div>
+
+            <div id="arena-box" onclick="focusInput()">
+                <!-- Characters injected here -->
+            </div>
+        </div>
+    </section>
+
+    <!-- RESULTS VIEW -->
+    <section id="view-results" class="view">
+        <div class="results-center">
+            <div class="brutal-card" style="width: 100%; max-width: 700px;">
+                <div id="new-best-badge" style="background: #ff0055; color: #fff; padding: 5px 15px; display: none; margin-bottom: 10px; font-weight: 800; transform: rotate(-2deg);">NEW PERSONAL BEST!</div>
+                <h2 style="font-family: var(--font-heading);">SESSION COMPLETE</h2>
+                <div class="big-wpm" id="final-wpm">0</div>
+                <p style="font-weight: 800; text-transform: uppercase; letter-spacing: 2px;">Words Per Minute</p>
+                
+                <div style="display: flex; justify-content: space-around; margin: 30px 0; border-top: 4px solid var(--border); padding-top: 20px;">
+                    <div><p>ACCURACY</p><h3 id="final-acc" style="font-size: 2.5rem;">0%</h3></div>
+                    <div><p>ALL-TIME BEST</p><h3 id="best-wpm" style="font-size: 2.5rem; color: var(--accent); -webkit-text-stroke: 1px #000;">0</h3></div>
+                </div>
+
+                <button class="brutal-btn" style="font-size: 2rem; padding: 20px 60px;" onclick="showView('home')">PLAY AGAIN 🔄</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section id="view-settings" class="view">
+        <div class="brutal-card">
+            <h2 style="font-family: var(--font-heading); margin-bottom: 2rem;">VISUAL ENGINE CONFIG</h2>
+            
+            <div class="settings-grid">
+                <div class="settings-row">
+                    <div>
+                        <h3>Visual Theme</h3>
+                        <p>Select your high-contrast aesthetic.</p>
+                    </div>
+                    <select id="theme-select" onchange="changeTheme(this.value)">
+                        <option value="indigo">Cosmic Indigo (Dark)</option>
+                        <option value="cyber">Cyberpunk Pink (Dark)</option>
+                        <option value="matrix">Industrial Matrix (Dark)</option>
+                        <option value="sunset">Sunset Overdrive (Light)</option>
+                        <option value="midnight">Midnight OLED (Dark)</option>
+                        <option value="paper">Soft Paper (Light)</option>
+                        <option value="ocean">Oceanic Breeze (Light)</option>
+                    </select>
+                </div>
+
+                <div class="settings-row">
+                    <div>
+                        <h3>Default Font Size</h3>
+                        <p>Set the starting size for the Arena.</p>
+                    </div>
+                    <select id="font-select" onchange="changeFontSize(this.value)">
+                        <option value="20px">20px - Small</option>
+                        <option value="32px" selected>32px - Normal</option>
+                        <option value="48px">48px - Gigantic</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        /* --- DATA ENGINE --- */
+        const DB = {
+            words: {
+                easy: "apple juice bread cloud dance earth fruit glass heart index".split(' '),
+                medium: "keyboard mountain notebook paradise question resource standard together".split(' '),
+                hard: "vulnerability juxtaposition phenomenon synchronous exacerbate infrastructure".split(' ')
+            },
+            quotes: {
+                easy: ["To be or not to be.", "Stay hungry, stay foolish.", "Code is poetry."],
+                medium: ["The way to get started is to quit talking and begin doing.", "Life is what happens when you're busy making other plans."],
+                hard: ["Injustice anywhere is a threat to justice everywhere.", "1.21 Gigawatts?! How could I have been so careless?"]
+            },
+            books: {
+                easy: ["Call me Ishmael.", "It was a bright cold day in April."],
+                medium: ["It is a truth universally acknowledged, that a single man in possession of a good fortune."],
+                hard: ["The scar had not pained Harry for nineteen years. All was well. (2007) #Epilogue"]
+            },
+            paragraphs: {
+                easy: ["The quick brown fox jumps over the lazy dog. It was a simple test for a simple time."],
+                medium: ["Neo-Brutalism rejects the soft shadows of the past. It embraces raw energy, thick lines, and vibrant colors."],
+                hard: ["The complexity of modern web architecture requires a deep understanding of the DOM, CSS specificity, and asynchronous execution patterns."]
+            }
+        };
+
+        const THEMES = {
+            indigo: { bg: '#1a0033', surf: '#2d005a', text: '#ffffff', acc: '#ffff00', dim: 'rgba(255,255,255,0.3)' },
+            cyber: { bg: '#2b001e', surf: '#4a0032', text: '#ffffff', acc: '#00fff2', dim: 'rgba(255,255,255,0.3)' },
+            matrix: { bg: '#001a00', surf: '#003300', text: '#00ff00', acc: '#ffffff', dim: 'rgba(0,255,0,0.3)' },
+            sunset: { bg: '#ff9a3d', surf: '#ffffff', text: '#000000', acc: '#ff0055', dim: 'rgba(0,0,0,0.3)' },
+            midnight: { bg: '#000000', surf: '#111111', text: '#ffffff', acc: '#ffff00', dim: 'rgba(255,255,255,0.3)' },
+            paper: { bg: '#f4f1ea', surf: '#ffffff', text: '#222222', acc: '#0055ff', dim: 'rgba(0,0,0,0.3)' },
+            ocean: { bg: '#004e92', surf: '#ffffff', text: '#000000', acc: '#00d2ff', dim: 'rgba(0,0,0,0.3)' }
+        };
+
+        /* --- STATE --- */
+        let state = {
+            currentText: "",
+            currentIndex: 0,
+            mistakes: 0,
+            startTime: null,
+            isGameActive: false,
+            lives: 3,
+            correction: true,
+            fontSize: '32px',
+            highScore: localStorage.getItem('twf_highscore') || 0,
+            currentTheme: localStorage.getItem('twf_theme') || 'indigo'
+        };
+
+        /* --- UI CONTROLLER --- */
+        function showView(viewName) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+            document.getElementById(`view-${viewName}`).classList.add('active');
+            document.getElementById(`nav-${viewName}`).classList.add('active');
+            if(viewName !== 'arena') state.isGameActive = false;
+        }
+
+        function changeTheme(themeKey) {
+            const t = THEMES[themeKey];
+            const root = document.documentElement;
+            root.style.setProperty('--bg', t.bg);
+            root.style.setProperty('--surface', t.surf);
+            root.style.setProperty('--text', t.text);
+            root.style.setProperty('--accent', t.acc);
+            root.style.setProperty('--char-dim', t.dim);
+            state.currentTheme = themeKey;
+            localStorage.setItem('twf_theme', themeKey);
+        }
+
+        function changeFontSize(size) {
+            state.fontSize = size;
+            document.documentElement.style.setProperty('--base-size', size);
+            document.getElementById('arena-font-label').innerText = size;
+            document.getElementById('font-select').value = size;
+        }
+
+        function cycleFontSize() {
+            const sizes = ['20px', '32px', '48px'];
+            let idx = sizes.indexOf(state.fontSize);
+            changeFontSize(sizes[(idx + 1) % sizes.length]);
+        }
+
+        function toggleCorrection() {
+            state.correction = !state.correction;
+            document.getElementById('arena-corr-btn').innerText = `CORR: ${state.correction ? 'ON' : 'OFF'}`;
+            focusInput();
+        }
+
+        /* --- ENGINE --- */
+        function startSession() {
+            const mode = document.getElementById('mode-select').value;
+            const content = document.getElementById('content-select').value;
+            const diff = document.getElementById('diff-select').value;
+
+            let pool = DB[content][diff];
+            if (content === 'words') {
+                state.currentText = Array(25).fill(0).map(() => pool[Math.floor(Math.random()*pool.length)]).join(' ');
+            } else {
+                state.currentText = pool[Math.floor(Math.random()*pool.length)];
+            }
+
+            resetGameState();
+            showView('arena');
+            renderText();
+            focusInput();
+        }
+
+        function restartCurrentText() {
+            resetGameState();
+            renderText();
+            focusInput();
+        }
+
+        function resetGameState() {
+            state.currentIndex = 0;
+            state.mistakes = 0;
+            state.lives = 3;
+            state.startTime = null;
+            state.isGameActive = true;
+            updateStats();
+        }
+
+        function renderText() {
+            const box = document.getElementById('arena-box');
+            box.innerHTML = state.currentText.split('').map((char, i) => 
+                `<span class="char" id="char-${i}">${char}</span>`
+            ).join('');
+            document.getElementById('char-0').classList.add('current');
+            box.scrollTop = 0;
+        }
+
+        function focusInput() { document.getElementById('hidden-input').focus(); }
+
+        const inputEl = document.getElementById('hidden-input');
+        inputEl.addEventListener('input', (e) => {
+            if (!state.isGameActive) return;
+            if (!state.startTime) state.startTime = Date.now();
+
+            const val = e.target.value;
+            const charToMatch = state.currentText[state.currentIndex];
+            const typedChar = val[val.length - 1];
+
+            const curEl = document.getElementById(`char-${state.currentIndex}`);
+            curEl.classList.remove('current');
+
+            if (typedChar === charToMatch) {
+                curEl.classList.add('correct');
+            } else {
+                curEl.classList.add('incorrect');
+                state.mistakes++;
+                document.getElementById('arena-box').classList.add('shake');
+                setTimeout(() => document.getElementById('arena-box').classList.remove('shake'), 150);
+                
+                if (document.getElementById('mode-select').value === 'survival') {
+                    state.lives--;
+                    if (state.lives <= 0) endSession(false);
+                }
+            }
+
+            state.currentIndex++;
+            if (state.currentIndex >= state.currentText.length) {
+                endSession(true);
+            } else {
+                const nextEl = document.getElementById(`char-${state.currentIndex}`);
+                nextEl.classList.add('current');
+                if (nextEl.offsetTop > (document.getElementById('arena-box').scrollTop + 200)) {
+                    document.getElementById('arena-box').scrollTop += 40;
+                }
+            }
+            e.target.value = "";
+            updateStats();
+        });
+
+        inputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && state.correction && state.currentIndex > 0) {
+                document.getElementById(`char-${state.currentIndex}`).classList.remove('current');
+                state.currentIndex--;
+                const prev = document.getElementById(`char-${state.currentIndex}`);
+                prev.classList.remove('correct', 'incorrect');
+                prev.classList.add('current');
+            }
+        });
+
+        function updateStats() {
+            const time = state.startTime ? (Date.now() - state.startTime) / 60000 : 0;
+            const wpm = time > 0 ? Math.round((state.currentIndex / 5) / time) : 0;
+            const acc = state.currentIndex > 0 ? Math.round(((state.currentIndex - state.mistakes) / state.currentIndex) * 100) : 100;
+
+            document.getElementById('stat-wpm').innerText = wpm;
+            document.getElementById('stat-acc').innerText = acc;
+            document.getElementById('lives-display').innerText = '❤️'.repeat(Math.max(0, state.lives));
+        }
+
+        function endSession(completed) {
+            state.isGameActive = false;
+            const finalWpm = parseInt(document.getElementById('stat-wpm').innerText);
+            const finalAcc = document.getElementById('stat-acc').innerText;
+
+            document.getElementById('final-wpm').innerText = finalWpm;
+            document.getElementById('final-acc').innerText = finalAcc + "%";
+            document.getElementById('best-wpm').innerText = state.highScore;
+
+            if (completed && finalWpm > state.highScore) {
+                state.highScore = finalWpm;
+                localStorage.setItem('twf_highscore', finalWpm);
+                document.getElementById('new-best-badge').style.display = 'inline-block';
+                triggerConfetti();
+            } else {
+                document.getElementById('new-best-badge').style.display = 'none';
+            }
+            showView('results');
+        }
+
+        /* --- VISUAL EFFECTS --- */
+        function triggerConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            let parts = [];
+            for(let i=0; i<100; i++) {
+                parts.push({
+                    x: Math.random()*canvas.width,
+                    y: -20,
+                    s: Math.random()*10+5,
+                    c: `hsl(${Math.random()*360}, 100%, 50%)`,
+                    v: Math.random()*5+2
+                });
+            }
+            function draw() {
+                ctx.clearRect(0,0,canvas.width,canvas.height);
+                parts.forEach(p => {
+                    p.y += p.v;
+                    ctx.fillStyle = p.c;
+                    ctx.fillRect(p.x, p.y, p.s, p.s);
+                });
+                parts = parts.filter(p => p.y < canvas.height);
+                if(parts.length > 0) requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        /* --- INIT --- */
+        window.onload = () => {
+            changeTheme(state.currentTheme);
+            document.getElementById('theme-select').value = state.currentTheme;
+            changeFontSize('32px');
+        };
+    </script>
+</body>
+</html>
